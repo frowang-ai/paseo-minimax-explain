@@ -17,7 +17,7 @@ export function ExplanationCard({ agentId, item: { data }, theme, layout }: Plug
   const showOriginal = expanded;
   return (
     <View style={{ backgroundColor: color.surface1, borderColor: color.border, borderWidth: 1, borderRadius: 12, padding: layout.compact ? 12 : 18, gap: 12 }}>
-      <Text style={{ ...textStyle, fontWeight: "600", fontSize: 16 }}>MiniMax · 通俗解释</Text>
+      <Text style={{ ...textStyle, fontWeight: "600", fontSize: 16 }}>对于GPT模型的通俗解释</Text>
       {data.sourceAt && <Text style={muted}>对应 GPT 回复：{new Date(data.sourceAt).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}</Text>}
       {data.status === "ready" ? <Markdown>{data.explanation}</Markdown> : (
         <Text accessibilityRole={data.status === "error" ? "alert" : undefined} style={textStyle}>

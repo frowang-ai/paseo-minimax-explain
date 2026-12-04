@@ -63,18 +63,18 @@ export async function complete(
       redirect: "error",
     });
   } catch {
-    throw new ModelError(request.signal.aborted ? "MiniMax 请求已超时或中断，可以重试。" : "无法连接 MiniMax 服务，请检查连接设置。");
+    throw new ModelError(request.signal.aborted ? "解释模型请求已超时或中断，可以重试。" : "无法连接 解释模型服务，请检查连接设置。");
   }
-  if (!response.ok) throw new ModelError(`MiniMax 请求失败（HTTP ${response.status}），请检查连接或稍后重试。`);
+  if (!response.ok) throw new ModelError(`解释模型请求失败（HTTP ${response.status}），请检查连接或稍后重试。`);
   let body;
-  try { body = await response.json(); } catch { throw new ModelError("MiniMax 返回了无法解析的响应。 "); }
+  try { body = await response.json(); } catch { throw new ModelError("解释模型返回了无法解析的响应。 "); }
   const choice = body?.choices?.[0];
-  if (choice?.finish_reason === "length") throw new ModelError("MiniMax 的回复超过长度限制，请重试。 ");
+  if (choice?.finish_reason === "length") throw new ModelError("解释模型的回复超过长度限制，请重试。 ");
   const content = choice?.message?.content;
   const text = typeof content === "string" ? content : Array.isArray(content)
     ? content.filter((part) => part.type === "text").map((part) => part.text).join("\n") : "";
   const answer = text.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
-  if (!answer || /<think>/i.test(answer) || body?.error) throw new ModelError("MiniMax 没有返回可展示的解释，请重试。 ");
+  if (!answer || /<think>/i.test(answer) || body?.error) throw new ModelError("解释模型没有返回可展示的解释，请重试。 ");
   return answer;
   } finally { clearTimeout(timer); signal.removeEventListener("abort", abort); }
 }

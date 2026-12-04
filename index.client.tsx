@@ -16,12 +16,12 @@ function ExplanationToggle() {
 
 export default function contribute(client: PluginClientContext) {
   client.addTimelineRenderer({ kind, version: 1, schema: explanationSchema, Component: ExplanationCard });
-  client.addSettingsScreen({ id: "explanation", title: "MiniMax 通俗解释", icon: "MessageSquareText", Component: ExplanationSettings });
+  client.addSettingsScreen({ id: "explanation", title: "对于GPT模型的通俗解释", icon: "MessageSquareText", Component: ExplanationSettings });
   client.addComposerItem({ id: "enabled", Component: ExplanationToggle });
-  client.addSlashCommand({ name: "explain", description: "让 MiniMax 通俗解释 GPT 上一轮的执行结果", argumentHint: "", context: "agent",
+  client.addSlashCommand({ name: "explain", description: "让 对于GPT模型的通俗解释 GPT 上一轮的执行结果", argumentHint: "", context: "agent",
     async onSubmit(context) { await context.rpc(explainRpc, { agentId: context.agent.id }); },
   });
-  client.addCommandCenterItem({ id: "settings", title: "配置 MiniMax 通俗解释", icon: "Settings", context: "global",
+  client.addCommandCenterItem({ id: "settings", title: "配置对于GPT模型的通俗解释", icon: "Settings", context: "global",
     onSelect({ openSettings }) { openSettings("explanation"); },
   });
   return () => {};

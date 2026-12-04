@@ -19,8 +19,8 @@ function Controls({ settings, theme, host }: { settings: Ready } & PluginSurface
   const change = <K extends keyof Preferences>(key: K, value: Preferences[K]) => setDraft((old) => ({ ...old, values: { ...old.values, [key]: value } }));
   const style = { color: theme.colors.foreground, lineHeight: 22 };
   return <View style={{ gap: 20 }}>
-    <SettingsSection title="MiniMax 通俗解释">
-      <Text style={style}>GPT 本轮完成后，将本轮要求、执行记录和最终回复交给 MiniMax，生成通俗解释。原回复始终保留。</Text>
+    <SettingsSection title="对于GPT模型的通俗解释">
+      <Text style={style}>GPT 本轮完成后，将本轮要求、执行记录和最终回复交给你配置的解释模型，生成通俗解释。原回复始终保留。</Text>
       <SettingsCard>
         <SettingsSwitch label="自动解释 GPT 回复" value={draft.values.enabled} onValueChange={(value) => change("enabled", value)} />
         <SettingsSelect label="连接来源" value={draft.values.source} options={[{ label: "复用本机 Pi 配置", value: "pi" }, { label: "自定义 API", value: "custom" }]} onValueChange={(value) => change("source", value)} />
