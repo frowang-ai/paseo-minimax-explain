@@ -36,6 +36,7 @@ function Controls({ settings, theme, host }: { settings: Ready } & PluginSurface
         <SettingsInput label="模型 ID" initialValue={draft.values.model} onChangeText={(value) => change("model", value)} />
         {(draft.values.source === "custom" ? draft.values.api === "anthropic-messages" : connection.data?.api === "anthropic-messages") &&
           <SettingsInput label="Anthropic 输出上限（tokens）" hint="Anthropic 接口必填。复用 Pi 时优先使用模型的 maxTokens，未配置时才用此值。" initialValue={String(draft.values.anthropicMaxTokens)} onChangeText={(value) => change("anthropicMaxTokens", Number(value))} />}
+        <SettingsInput label="解释提示词" initialValue={draft.values.stylePrompt} onChangeText={(value) => change("stylePrompt", value)} />
         <SettingsAction label="保存后生效" actionLabel={settings.saving ? "正在保存…" : "保存设置"} disabled={settings.saving} onPress={() => save.mutate()} />
       </SettingsCard>
       {(settings.saveError || save.error) && <Text accessibilityRole="alert" style={style}>{settings.saveError || save.error?.message}</Text>}

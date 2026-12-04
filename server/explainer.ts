@@ -86,7 +86,7 @@ export function createExplainer(dependencies: Dependencies) {
         const connection = await dependencies.connect(settings);
         data.model = connection.label;
         data.explanation = await dependencies.generate(connection, [
-          { role: "system", content: systemPrompt }, { role: "user", content: context.content },
+          { role: "system", content: `${systemPrompt}\n表达偏好：${settings.stylePrompt}` }, { role: "user", content: context.content },
         ], controller.signal, undefined, usage => { data.usage = usage; });
         data.status = "ready";
         data.completedAt = new Date().toISOString();

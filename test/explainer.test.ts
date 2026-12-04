@@ -28,7 +28,7 @@ function page(items = entries, hasOlder = false) {
   return { entries: items, epoch: "epoch-1", error: null, staleCursor: false, hasOlder, startCursor: { epoch: "epoch-1", seq: items[0]?.seqStart ?? 1 } };
 }
 
-function setup(generate: typeof complete = async () => "导出已修好，测试通过，还没有部署。") {
+function setup(generate: typeof complete = async () => "导出已修好，测试通过，还没有部署。", prefs = settings) {
   const rows: { id: string; data: Explanation; kind: string; type: "plugin" }[] = [];
   const snapshot = { id: "agent-1", provider: "codex", archivedAt: null, activeTurn: null, metadata: {}, background: false };
   const handle = {
@@ -39,7 +39,7 @@ function setup(generate: typeof complete = async () => "导出已修好，测试
     },
   };
   const paseo = { agents: { ref: () => handle } } as unknown as PaseoApi;
-  const explainer = createExplainer({ readSettings: async () => settings, connect: async () => connection, generate });
+  const explainer = createExplainer({ readSettings: async () => prefs, connect: async () => connection, generate });
   return { rows, snapshot, paseo, explainer };
 }
 
@@ -81,6 +81,19 @@ test("同轮并发触发只调用一次 MiniMax，先保存等待态，再保存
   assert.equal(testbed.rows[1].data.original, "导出修复完成，1 项测试通过；尚未部署。");
   assert.equal((await testbed.explainer.start(testbed.paseo, { agentId: "agent-1" })).status, "exists");
   assert.equal(calls, 1);
+});
+
+test("使用已保存的解释风格，并在同次请求记录缓存用量", async () => {
+  const prefs = { ...settings, stylePrompt: "先讲测试结果。" };
+  const { explainer, paseo, rows } = setup(async (_connection, messages, _signal, _timeout, onUsage) => {
+    assert.ok(messages[0].role === "system" && messages[0].content.includes(prefs.stylePrompt));
+    onUsage?.({ input: 200, cached: 150 });
+    return "测试已通过。";
+  }, prefs);
+  await explainer.start(paseo, { agentId: "agent-1" });
+  await explainer.drain();
+  assert.equal(rows.at(-1)?.data.status, "ready");
+  assert.deepEqual(rows.at(-1)?.data.usage, { input: 200, cached: 150 });
 });
 
 test("模型失败保留原文，重试更新同一张卡片", async () => {
