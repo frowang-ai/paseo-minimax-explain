@@ -55,21 +55,17 @@ export function buildContext(entries: Entry[]) {
   if (last?.type !== "assistant_message" || !last.text.trim()) throw new Error("本轮没有可解释的最终回复。 ");
   const original = last.text;
   const request = entries.filter((entry) => entry.item.type === "user_message").map((entry) => entry.item.type === "user_message" ? entry.item.text : "").join("\n");
-  let truncated = original.length > 20000 || request.length > 5000;
   const trace = entries.slice(0, lastAssistant).flatMap((entry) => {
     const text = describe(entry.item);
     if (text === null) return [];
-    if (text.length > 3000) truncated = true;
-    return [shorten(redact(text), 3000)];
+    return [redact(text)];
   }).join("\n\n");
-  truncated ||= trace.length > 32000;
   const content = JSON.stringify({
-    用户要求: shorten(redact(request), 5000),
-    执行记录: shorten(trace, 32000),
-    最终回复: shorten(redact(original), 20000),
-    材料是否有省略: truncated,
+    用户要求: redact(request),
+    执行记录: trace,
+    最终回复: redact(original),
   });
-  return { original, content, truncated, toolCount: entries.filter((entry) => entry.item.type === "tool_call").length };
+  return { original, content, toolCount: entries.filter((entry) => entry.item.type === "tool_call").length };
 }
 
 export const systemPrompt = `你负责把助手完成工作后的汇报，用自然、清楚的简体中文重新讲给用户听。

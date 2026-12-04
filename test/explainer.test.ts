@@ -52,11 +52,11 @@ test("输入保留执行证据和最终回复，排除 reasoning、插件内容�
   assert.doesNotMatch(context.content, /PRIVATE_REASONING|do-not-send-this/);
 });
 
-test("较长执行记录会节选并标注，不丢失最终回复", () => {
-  const context = buildContext([entries[0], entry({ type: "assistant_message", text: "日志".repeat(30000) }, 2), entries.at(-1)!]);
-  assert.equal(context.truncated, true);
-  assert.ok(context.content.length < 65000);
-  assert.match(context.content, /尚未部署/);
+test("完整发送长用户要求、执行记录及最终回复", () => {
+  const request = "要求".repeat(3000), log = "日志".repeat(30000), final = "结果".repeat(11000);
+  const context = buildContext([entry({ type: "user_message", text: request }, 1),
+    entry({ type: "assistant_message", text: log }, 2), entry({ type: "assistant_message", text: final }, 3)]);
+  assert.deepEqual(JSON.parse(context.content), { 用户要求: request, 执行记录: "助手进展：" + log, 最终回复: final });
 });
 
 test("新一轮已开始时按 turnId 向前读取，不混入新一轮内容", async () => {

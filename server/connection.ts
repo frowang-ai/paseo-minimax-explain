@@ -1,3 +1,5 @@
+import { readInputUsage } from "./usage.ts";
+import type { InputUsage } from "../shared/contracts.ts";
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -46,6 +48,7 @@ export async function complete(
   messages: { role: "system" | "user"; content: string }[],
   signal: AbortSignal,
   timeoutMs = 120000,
+  onUsage?: (usage: InputUsage) => void,
 ): Promise<string> {
   const request = new AbortController();
   const abort = () => request.abort();
@@ -68,6 +71,7 @@ export async function complete(
   if (!response.ok) throw new ModelError(`解释模型请求失败（HTTP ${response.status}），请检查连接或稍后重试。`);
   let body;
   try { body = await response.json(); } catch { throw new ModelError("解释模型返回了无法解析的响应。 "); }
+  onUsage?.(readInputUsage(body));
   const choice = body?.choices?.[0];
   if (choice?.finish_reason === "length") throw new ModelError("解释模型的回复超过长度限制，请重试。 ");
   const content = choice?.message?.content;

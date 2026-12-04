@@ -30,6 +30,11 @@ export function ExplanationCard({ agentId, item: { data }, theme, layout }: Plug
           </Text>
         )}
         <Text style={muted}>{data.model} · 参考了 {data.toolCount} 次工具调用{data.contextTruncated ? " · 较长材料已省略部分内容" : ""}</Text>
+        {data.usage && <Text style={muted}>{[
+          data.usage.input !== undefined && `输入 ${data.usage.input.toLocaleString()} token`,
+          data.usage.cached === undefined ? "缓存命中未报告" : `缓存命中 ${data.usage.cached.toLocaleString()} token`,
+          data.usage.written !== undefined && `缓存写入 ${data.usage.written.toLocaleString()} token`,
+        ].filter(Boolean).join(" · ")}</Text>}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16 }}>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: showOriginal }} onPress={() => setShowOriginal(value => !value)} style={{ paddingVertical: 6 }}>
             <Text style={{ color: color.accent }}>{showOriginal ? "收起原文" : "展开原文"}</Text>

@@ -23,6 +23,10 @@ export const preferences = defineSettings({
 });
 export type Preferences = z.output<typeof preferences.schema>;
 
+const count = z.number().int().nonnegative().optional();
+const usageSchema = z.object({ input: count, cached: count, written: count });
+export type InputUsage = z.output<typeof usageSchema>;
+
 export const explanationSchema = z.object({
   turnId: z.string(),
   epoch: z.string(),
@@ -37,6 +41,7 @@ export const explanationSchema = z.object({
   completedAt: z.string().nullable(),
   toolCount: z.number(),
   contextTruncated: z.boolean(),
+  usage: usageSchema.optional(),
 });
 export type Explanation = z.output<typeof explanationSchema>;
 

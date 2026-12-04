@@ -65,7 +65,7 @@ export function createExplainer(dependencies: Dependencies) {
     const data: Explanation = fitCard({
       turnId: turn.turnId, epoch: turn.epoch, status: "pending", original: context.original,
       originalTruncated: false, explanation: "", model: settings.model, error: "",
-      startedAt: new Date().toISOString(), completedAt: null, toolCount: context.toolCount, contextTruncated: context.truncated,
+      startedAt: new Date().toISOString(), completedAt: null, toolCount: context.toolCount, contextTruncated: false,
       sourceAt: turn.entries.findLast((entry) => entry.item.type === "assistant_message")?.timestamp,
     });
     const controller = new AbortController();
@@ -87,7 +87,7 @@ export function createExplainer(dependencies: Dependencies) {
         data.model = connection.label;
         data.explanation = await dependencies.generate(connection, [
           { role: "system", content: systemPrompt }, { role: "user", content: context.content },
-        ], controller.signal);
+        ], controller.signal, undefined, usage => { data.usage = usage; });
         data.status = "ready";
         data.completedAt = new Date().toISOString();
         await publish();
