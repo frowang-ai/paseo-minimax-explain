@@ -1,7 +1,9 @@
-import { defineRpc, defineSettings } from "@getpaseo/plugin";
+import { defineRpc, defineSettings, defineSubscription } from "@getpaseo/plugin";
 import { z } from "zod";
 
 export const kind = "minimax-explanation";
+export const assistantMessageKind = "minimax-explain-message";
+export const savedMessageKind = "minimax-message-result";
 export const enabledKey = "minimax-explain.enabled";
 
 export const apiSchema = z.enum(["openai-completions", "anthropic-messages", "google-generative-ai"]);
@@ -55,6 +57,19 @@ export const explanationSchema = z.object({
   usage: usageSchema.optional(),
 });
 export type Explanation = z.output<typeof explanationSchema>;
+
+export const assistantMessageSchema = z.object({
+  text: z.string().min(1),
+  messageId: z.string().optional(),
+});
+
+export const messageResultSchema = z.object({ explanation: z.string(), model: z.string(), usage: usageSchema.optional() });
+export type MessageResult = z.output<typeof messageResultSchema>;
+export const explainMessage = defineSubscription({
+  name: "explanation.message",
+  input: assistantMessageSchema.extend({ agentId: z.string(), sourceAt: z.string().datetime(), force: z.boolean().default(false) }),
+  event: messageResultSchema,
+});
 
 export const explainRpc = defineRpc({
   name: "explanation.run",

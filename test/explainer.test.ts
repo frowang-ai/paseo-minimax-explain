@@ -2,12 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import type { PaseoApi, PaseoAgentTimelineHandle } from "@getpaseo/client";
-import type { PluginHookPayload } from "@getpaseo/plugin/server";
 import type { AgentTimelineItem } from "@getpaseo/protocol/agent-types";
 import { preferences, type Explanation } from "../shared/contracts.ts";
 import { buildContext, readTurn, type Entry } from "../server/context.ts";
 import { complete, type Connection } from "../server/connection.ts";
 import { createExplainer, fitCard } from "../server/explainer.ts";
+import { createMessageExplainer } from "../server/message.ts";
 
 const connection: Connection = { api: "openai-completions", endpoint: "http://localhost/test", apiKey: "secret-value", model: "test-minimax", label: "MiniMax test", maxTokens: 32768 };
 const settings = preferences.schema.parse({});
@@ -109,34 +109,33 @@ test("模型失败保留原文，重试更新同一张卡片", async () => {
   assert.equal(new Set(testbed.rows.map((row) => row.id)).size, 1);
 });
 
-test("失败、取消及其他 provider 不自动生成；会话开关也有效", async () => {
-  let calls = 0;
-  const testbed = setup(async () => { calls++; return "结果"; });
-  const base: PluginHookPayload<"agent.turn.after"> = {
-    agent: { id: "agent-1", provider: "codex", background: false, metadata: {}, workspaceId: null, parentAgentId: null, cwd: "/tmp", title: null },
-    turnId: "turn-1", outcome: { kind: "completed" },
+test("只解释选中的一条消息；重复点击、回看和重新生成使用同一份保存记录", async () => {
+  const { paseo, rows } = setup();
+  const sent: string[] = [];
+  const deps = { readSettings: async () => settings, connect: async () => connection,
+    generate: async (_connection: Connection, messages: {content: string}[]) => {
+      sent.push(messages[1].content);
+      return `解释 ${sent.length}`;
+    },
   };
-  await testbed.explainer.afterTurn({ ...base, outcome: { kind: "failed", error: { message: "error" } } }, testbed.paseo);
-  await testbed.explainer.afterTurn({ ...base, outcome: { kind: "canceled", reason: "stop" } }, testbed.paseo);
-  await testbed.explainer.afterTurn({ ...base, agent: { ...base.agent, provider: "opencode" } }, testbed.paseo);
-  await testbed.explainer.afterTurn({ ...base, agent: { ...base.agent, metadata: { "minimax-explain.enabled": false } } }, testbed.paseo);
-  assert.equal(calls, 0);
-  assert.equal(testbed.rows.length, 0);
-  await testbed.explainer.afterTurn(base, testbed.paseo);
-  await testbed.explainer.drain();
-  assert.equal(calls, 1);
+  const run = createMessageExplainer(deps, new AbortController().signal);
+  const first = { agentId: "agent-1", sourceAt: entries[2].timestamp, text: "正在检查导出逻辑。", force: false };
+  const second = { ...first, text: "导出修复完成，1 项测试通过；尚未部署。" };
+  await Promise.all([run(paseo, first), run(paseo, first)]);
+  await run(paseo, second);
+  assert.deepEqual(sent, [first.text, second.text]);
+  const reopened = createMessageExplainer(deps, new AbortController().signal);
+  assert.equal((await reopened(paseo, first)).explanation, "解释 1");
+  assert.equal(sent.length, 2);
+  assert.equal((await reopened(paseo, { ...first, force: true })).explanation, "解释 3");
+  assert.equal(rows[0].id, rows[2].id);
+  assert.notEqual(rows[0].id, rows[1].id);
 });
 
 for (const provider of ["pi", "claude", "claude-tokenhub", "claude-magpie"]) {
-  test(`${provider} 正常结束后生成解释，也能手动解释最近一轮`, async () => {
+  test(`${provider} 能手动解释最近一轮`, async () => {
     const { explainer, paseo, snapshot, rows } = setup();
     snapshot.provider = provider;
-    await explainer.afterTurn({
-      agent: { ...snapshot, workspaceId: null, parentAgentId: null, cwd: "/tmp", title: null },
-      turnId: "turn-1", outcome: { kind: "completed" },
-    }, paseo);
-    await explainer.drain();
-    assert.equal(rows.at(-1)?.data.status, "ready");
     const manual = await explainer.start(paseo, { agentId: snapshot.id, force: true });
     assert.equal(manual.status, "started");
     await explainer.drain();

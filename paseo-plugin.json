@@ -1,7 +1,7 @@
 {
   "id": "paseo-minimax-explain",
   "name": "对于GPT模型的通俗解释",
-  "description": "为 Codex、Pi 和 Claude Code 的回复生成中文解释，解释和原文可在会话卡片中展开或收起。",
+  "description": "点击助手消息下的按钮，在原文下方查看通俗中文解释。",
   "media": [],
   "requirements": {
     "paseo": ">=0.18.2"

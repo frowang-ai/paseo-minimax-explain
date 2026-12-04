@@ -1,10 +1,10 @@
 import type { PaseoApi } from "@getpaseo/client";
-import type { PluginHookPayload, PluginSettings } from "@getpaseo/plugin/server";
-import { enabledKey, explanationSchema, kind, preferences, supportsExplanations, type Explanation, type Preferences } from "../shared/contracts.ts";
+import type { PluginSettings } from "@getpaseo/plugin/server";
+import { explanationSchema, kind, preferences, supportsExplanations, type Explanation, type Preferences } from "../shared/contracts.ts";
 import { buildContext, readTurn, shorten, systemPrompt } from "./context.ts";
 import { complete, resolveConnection, type Connection } from "./connection.ts";
 
-type Dependencies = {
+export type Dependencies = {
   readSettings(): Promise<Preferences>;
   connect(settings: Preferences): Promise<Connection>;
   generate: typeof complete;
@@ -32,16 +32,16 @@ export function createExplainer(dependencies: Dependencies) {
   const starts = new Map<string, Promise<{ turnId: string; status: "started" | "running" | "exists" }>>();
   let disposed = false;
 
-  async function start(paseo: PaseoApi, input: { agentId: string; turnId?: string; force?: boolean }, automatic = false) {
+  async function start(paseo: PaseoApi, input: { agentId: string; turnId?: string; force?: boolean }) {
     const requestKey = `${input.agentId}:${input.turnId ?? "latest"}`;
     const alreadyStarting = starts.get(requestKey);
     if (alreadyStarting) return alreadyStarting;
-    const promise = prepare(paseo, input, automatic);
+    const promise = prepare(paseo, input);
     starts.set(requestKey, promise);
     try { return await promise; } finally { starts.delete(requestKey); }
   }
 
-  async function prepare(paseo: PaseoApi, input: { agentId: string; turnId?: string; force?: boolean }, automatic: boolean) {
+  async function prepare(paseo: PaseoApi, input: { agentId: string; turnId?: string; force?: boolean }) {
     if (disposed) throw new Error("插件正在停止，请稍后重试。");
     const settings = await dependencies.readSettings();
     const handle = paseo.agents.ref(input.agentId);
@@ -49,7 +49,6 @@ export function createExplainer(dependencies: Dependencies) {
     const agent = handle.current();
     if (!agent || agent.archivedAt) throw new Error("会话不存在或已归档。");
     if (!supportsExplanations(agent.provider)) throw new Error("请选择 Codex、Pi 或 Claude Code 会话。");
-    if (automatic && (!settings.enabled || agent.metadata?.[enabledKey] === false || agent.background)) return { turnId: input.turnId ?? "", status: "exists" as const };
     if (agent.activeTurn && (!input.turnId || input.turnId === agent.activeTurn.turnId)) throw new Error("这一轮还在执行，请等本轮完成后再生成解释。");
     const turn = await readTurn(handle.timeline, input.turnId);
     const rowId = `explain:${turn.epoch}:${turn.turnId}`;
@@ -105,11 +104,6 @@ export function createExplainer(dependencies: Dependencies) {
 
   return {
     start,
-    async afterTurn(event: PluginHookPayload<"agent.turn.after">, paseo: PaseoApi) {
-      if (disposed || !supportsExplanations(event.agent.provider) || event.agent.background || event.agent.metadata[enabledKey] === false || event.outcome.kind !== "completed" || !event.turnId) return;
-      try { await start(paseo, { agentId: event.agent.id, turnId: event.turnId }, true); }
-      catch { console.error("[minimax-explain] 未能开始自动解释，可在本轮完成后使用 /explain 重试。"); }
-    },
     async drain() { await Promise.allSettled([...jobs.values()].map((job) => job.promise)); },
     dispose() { disposed = true; for (const job of jobs.values()) job.controller.abort(); jobs.clear(); },
   };

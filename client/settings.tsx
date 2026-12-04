@@ -20,9 +20,8 @@ function Controls({ settings, theme, host }: { settings: Ready } & PluginSurface
   const style = { color: theme.colors.foreground, lineHeight: 22 };
   return <View style={{ gap: 20 }}>
     <SettingsSection title="对于GPT模型的通俗解释">
-      <Text style={style}>Codex、Pi 或 Claude Code 完成本轮后，将本轮要求、执行记录和最终回复交给你配置的解释模型，生成通俗解释。原回复始终保留。</Text>
       <SettingsCard>
-        <SettingsSwitch label="自动解释会话回复" value={draft.values.enabled} onValueChange={(value) => change("enabled", value)} />
+        <SettingsSwitch label="在助手消息下显示解释按钮" value={draft.values.enabled} onValueChange={(value) => change("enabled", value)} />
         <SettingsSelect label="连接来源" value={draft.values.source} options={[{ label: "复用本机 Pi 配置", value: "pi" }, { label: "自定义 API", value: "custom" }]} onValueChange={(value) => change("source", value)} />
         {draft.values.source === "pi" ? <SettingsInput label="Pi 服务名称" initialValue={draft.values.piProvider} onChangeText={(value) => change("piProvider", value)} /> : <>
           <SettingsSelect label="接口协议" value={draft.values.api} options={[
@@ -59,7 +58,6 @@ function Controls({ settings, theme, host }: { settings: Ready } & PluginSurface
       <Text style={style}>{connection.isPending ? "正在读取配置…" : connection.data?.configured ? `${connection.data.model}\n${connection.data.api ? apiLabels[connection.data.api] : ""}\n${connection.data.endpoint}` : connection.data?.error || connection.error?.message}</Text>
       <SettingsAction label="使用已保存的配置发送一条简短测试消息" actionLabel={check.isPending ? "正在测试…" : "测试连接"} disabled={check.isPending || !connection.data?.configured} onPress={() => check.mutate()} />
       {(check.data || check.error) && <Text accessibilityRole={check.error ? "alert" : undefined} style={style}>{check.error?.message || `${check.data?.model}：${check.data?.message}`}</Text>}
-      <Text style={{ color: theme.colors.foregroundMuted, lineHeight: 20 }}>自动处理 Codex、Pi 和 Claude Code 的正常结束轮次。单个会话可在输入框旁关闭“通俗解释”，也可以用 /explain 手动生成。复用 Pi 时优先读取模型自己的协议和地址。</Text>
     </SettingsSection>
   </View>;
 }
