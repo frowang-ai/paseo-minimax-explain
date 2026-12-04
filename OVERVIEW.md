@@ -2,7 +2,9 @@
 
 Codex、Pi 或 Claude Code 完成本轮工作后，由配置的解释模型根据用户要求、执行记录和最终回复，用自然中文重新解释。点卡片标题可收起或展开解释，卡片还支持单独查看原文、复制和重试。原回复始终保留。
 
-需要 Paseo 0.18.2 或以上版本，以及一个兼容 OpenAI Chat Completions 的文本模型。默认使用服务主机上 Pi 的 `magpie` 配置调用 `minimax-code/MiniMax-M4`。可在插件设置中更改 Pi 服务和模型 ID，也可直接填写其他服务的基础地址、模型 ID 和密钥环境变量名。保存后可测试连接。
+需要 Paseo 0.18.2 或以上版本，以及一个支持 OpenAI Chat Completions、Anthropic Messages 或 Gemini GenerateContent 的文本模型。默认使用服务主机上 Pi 的 `magpie` 配置调用 `minimax-code/MiniMax-M4`，自动识别模型单独指定的协议和地址。也可在插件设置中选择自定义协议，填写基础地址、模型 ID 和密钥环境变量名。连接状态显示实际协议和请求地址，保存后可测试连接。
+
+Anthropic 请求使用 Pi 模型配置的输出上限；缺少该配置时采用设置中的备用上限。OpenAI 和 Gemini 沿用模型服务的默认输出设置。
 
 默认自动处理这三类会话正常完成的轮次。全局设置和输入框旁的开关可控制自动解释，`/explain` 可手动生成。后台、失败及取消的轮次不会自动触发。
 

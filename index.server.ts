@@ -12,9 +12,9 @@ export default function contribute(server: PluginServerContext) {
   server.handle(connectionRpc, async () => {
     try {
       const connection = await resolveConnection(await readSettings());
-      return { configured: true, endpoint: connection.endpoint, model: connection.label, error: "" };
+      return { configured: true, endpoint: connection.endpoint, model: connection.label, api: connection.api, error: "" };
     } catch (error) {
-      return { configured: false, endpoint: "", model: "", error: error instanceof Error ? error.message : "连接未配置。" };
+      return { configured: false, endpoint: "", model: "", api: null, error: error instanceof Error ? error.message : "连接未配置。" };
     }
   });
   server.handle(testConnectionRpc, async () => {

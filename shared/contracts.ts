@@ -4,6 +4,14 @@ import { z } from "zod";
 export const kind = "minimax-explanation";
 export const enabledKey = "minimax-explain.enabled";
 
+export const apiSchema = z.enum(["openai-completions", "anthropic-messages", "google-generative-ai"]);
+export type ModelApi = z.output<typeof apiSchema>;
+export const apiLabels: Record<ModelApi, string> = {
+  "openai-completions": "OpenAI Chat Completions",
+  "anthropic-messages": "Anthropic Messages",
+  "google-generative-ai": "Gemini GenerateContent",
+};
+
 export function supportsExplanations(provider: string | null) {
   return provider !== null && ["codex", "pi", "claude", "claude-tokenhub", "claude-magpie"].includes(provider);
 }
@@ -15,6 +23,8 @@ export const preferences = defineSettings({
   schema: z.object({
     enabled: z.boolean().default(true),
     source: z.enum(["pi", "custom"]).default("pi"),
+    api: apiSchema.default("openai-completions"),
+    anthropicMaxTokens: z.number().int().positive().default(32768),
     piProvider: z.string().trim().min(1).default("magpie"),
     model: z.string().trim().min(1).default("minimax-code/MiniMax-M4"),
     baseUrl: z.string().trim().url().default("https://api.minimax.io/v1"),
@@ -53,7 +63,7 @@ export const explainRpc = defineRpc({
 export const connectionRpc = defineRpc({
   name: "connection.inspect",
   input: z.object({}),
-  output: z.object({ configured: z.boolean(), endpoint: z.string(), model: z.string(), error: z.string() }),
+  output: z.object({ configured: z.boolean(), endpoint: z.string(), model: z.string(), api: apiSchema.nullable(), error: z.string() }),
 });
 export const testConnectionRpc = defineRpc({
   name: "connection.test",

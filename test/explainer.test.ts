@@ -9,7 +9,7 @@ import { buildContext, readTurn, type Entry } from "../server/context.ts";
 import { complete, type Connection } from "../server/connection.ts";
 import { createExplainer, fitCard } from "../server/explainer.ts";
 
-const connection: Connection = { endpoint: "http://localhost/test", apiKey: "secret-value", model: "test-minimax", label: "MiniMax test" };
+const connection: Connection = { api: "openai-completions", endpoint: "http://localhost/test", apiKey: "secret-value", model: "test-minimax", label: "MiniMax test", maxTokens: 32768 };
 const settings = preferences.schema.parse({});
 const entry = (item: AgentTimelineItem, seq: number, turnId = "turn-1"): Entry => ({
   item, turnId, provider: "codex", timestamp: "2026-12-04T00:00:00Z", seqStart: seq, seqEnd: seq,
