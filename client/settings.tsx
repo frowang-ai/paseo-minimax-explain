@@ -29,7 +29,8 @@ function Controls({ settings, theme, host }: { settings: Ready } & PluginSurface
           <SettingsInput label="密钥环境变量" hint="密钥从 Paseo 服务所在主机的环境变量读取。" initialValue={draft.values.apiKeyEnv} onChangeText={(value) => change("apiKeyEnv", value)} />
         </>}
         <SettingsInput label="模型 ID" initialValue={draft.values.model} onChangeText={(value) => change("model", value)} />
-        <SettingsAction label="保存后生效" actionLabel={settings.saving ? "正在保存…" : "保存设置"} disabled={settings.saving} onPress={() => save.mutate()} />
+        <SettingsInput label="解释提示词" initialValue={draft.values.stylePrompt} onChangeText={(value) => change("stylePrompt", value)} />
+      <SettingsAction label="保存后生效" actionLabel={settings.saving ? "正在保存…" : "保存设置"} disabled={settings.saving} onPress={() => save.mutate()} />
       </SettingsCard>
       {(settings.saveError || save.error) && <Text accessibilityRole="alert" style={style}>{settings.saveError || save.error?.message}</Text>}
     </SettingsSection>
