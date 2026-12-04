@@ -20,7 +20,7 @@ export async function resolveConnection(settings: Preferences): Promise<Connecti
     if (!provider) throw new Error(`Pi 中没有名为 ${settings.piProvider} 的服务。`);
     const model = provider.models?.find((entry: { id: string }) => entry.id === settings.model);
     // A gateway may expose more models than Pi's optional local model list.
-    if ((model?.api ?? provider.api) !== "openai-completions") {
+    if (model?.api !== "openai-completions" && provider.api !== "openai-completions") {
       throw new Error("此连接需要支持 OpenAI 格式的 chat/completions 接口。 ");
     }
     baseUrl = provider.baseUrl;
