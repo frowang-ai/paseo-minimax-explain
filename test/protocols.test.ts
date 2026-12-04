@@ -14,7 +14,10 @@ test("Anthropic 模型级 api、baseUrl、密钥和 maxTokens 覆盖 provider �
   try {
     await writeFile(file, JSON.stringify({ providers: { magpie: {
       api: "openai-completions", baseUrl: "http://127.0.0.1:3425/v1", apiKey: "provider-key",
-      models: [{ id: "minimax-code/MiniMax-M4", api: "anthropic-messages", baseUrl: "http://127.0.0.1:3425", apiKey: "model-key", maxTokens: 128000 }],
+      models: [
+        { id: "minimax-code/MiniMax-M4", api: "anthropic-messages", baseUrl: "http://127.0.0.1:3425", apiKey: "model-key", maxTokens: 128000 },
+        { id: "gateway-model", api: "openai-responses", baseUrl: "https://model.example", apiKey: "model-key" },
+      ],
     } } }));
     const resolved = await resolveConnection(preferences.schema.parse({}), file);
     assert.equal(resolved.api, "anthropic-messages");
@@ -24,6 +27,11 @@ test("Anthropic 模型级 api、baseUrl、密钥和 maxTokens 覆盖 provider �
     const inherited = await resolveConnection(preferences.schema.parse({ model: "other-model" }), file);
     assert.equal(inherited.api, "openai-completions");
     assert.equal(inherited.endpoint, "http://127.0.0.1:3425/v1/chat/completions");
+    const fallback = await resolveConnection(preferences.schema.parse({ model: "gateway-model" }), file);
+    assert.equal(fallback.api, "openai-completions");
+    assert.equal(fallback.endpoint, inherited.endpoint);
+    assert.equal(fallback.apiKey, "provider-key");
+    assert.equal(fallback.model, "gateway-model");
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
 

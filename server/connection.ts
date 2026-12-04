@@ -26,10 +26,11 @@ export async function resolveConnection(settings: Preferences, modelsFile = join
     if (!provider) throw new Error(`Pi 中没有名为 ${settings.piProvider} 的服务。`);
     const model = provider.models?.find((entry: { id: string }) => entry.id === settings.model);
     // A gateway may expose more models than Pi's optional local model list.
-    api = model?.api ?? provider.api ?? settings.api;
-    baseUrl = model?.baseUrl ?? provider.baseUrl;
+    const useGateway = model?.api != null && !apiSchema.safeParse(model.api).success && apiSchema.safeParse(provider.api).success;
+    api = useGateway ? provider.api : model?.api ?? provider.api ?? settings.api;
+    baseUrl = useGateway ? provider.baseUrl : model?.baseUrl ?? provider.baseUrl;
     if (Number.isSafeInteger(model?.maxTokens) && model.maxTokens > 0) maxTokens = model.maxTokens;
-    const value = model?.apiKey ?? provider.apiKey;
+    const value = useGateway ? provider.apiKey : model?.apiKey ?? provider.apiKey;
     if (typeof value !== "string" || value.startsWith("!")) {
       throw new Error("Pi 密钥未配置或使用了命令引用；请改用环境变量或自定义连接。 ");
     }
