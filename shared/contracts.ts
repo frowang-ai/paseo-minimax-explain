@@ -1,0 +1,53 @@
+import { defineRpc, defineSettings } from "@getpaseo/plugin";
+import { z } from "zod";
+
+export const kind = "minimax-explanation";
+export const enabledKey = "minimax-explain.enabled";
+
+export const preferences = defineSettings({
+  id: "explanation",
+  scope: "host",
+  version: 1,
+  schema: z.object({
+    enabled: z.boolean().default(true),
+    source: z.enum(["pi", "custom"]).default("pi"),
+    piProvider: z.string().trim().min(1).default("magpie"),
+    model: z.string().trim().min(1).default("minimax-code/MiniMax-M4"),
+    baseUrl: z.string().trim().url().default("https://api.minimax.io/v1"),
+    apiKeyEnv: z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/).default("MINIMAX_API_KEY"),
+  }),
+});
+export type Preferences = z.output<typeof preferences.schema>;
+
+export const explanationSchema = z.object({
+  turnId: z.string(),
+  epoch: z.string(),
+  status: z.enum(["pending", "ready", "error"]),
+  original: z.string(),
+  originalTruncated: z.boolean(),
+  explanation: z.string(),
+  model: z.string(),
+  error: z.string(),
+  startedAt: z.string(),
+  sourceAt: z.string().optional(),
+  completedAt: z.string().nullable(),
+  toolCount: z.number(),
+  contextTruncated: z.boolean(),
+});
+export type Explanation = z.output<typeof explanationSchema>;
+
+export const explainRpc = defineRpc({
+  name: "explanation.run",
+  input: z.object({ agentId: z.string(), turnId: z.string().optional(), force: z.boolean().default(false) }),
+  output: z.object({ turnId: z.string(), status: z.enum(["started", "running", "exists"]) }),
+});
+export const connectionRpc = defineRpc({
+  name: "connection.inspect",
+  input: z.object({}),
+  output: z.object({ configured: z.boolean(), endpoint: z.string(), model: z.string(), error: z.string() }),
+});
+export const testConnectionRpc = defineRpc({
+  name: "connection.test",
+  input: z.object({}),
+  output: z.object({ message: z.string(), model: z.string() }),
+});

@@ -1,0 +1,9 @@
+{
+  "id": "paseo-minimax-explain",
+  "name": "MiniMax 通俗解释",
+  "description": "GPT 完成本轮工作后，让 MiniMax 根据执行记录重新解释，并在同一张卡片中保留 GPT 原文。",
+  "media": [],
+  "requirements": {
+    "paseo": ">=0.18.2"
+  }
+}
