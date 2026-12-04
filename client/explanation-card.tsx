@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useMutation } from "@tanstack/react-query";
 import { useRpc, type PluginTimelineItemProps } from "@getpaseo/plugin/client";
@@ -8,7 +8,6 @@ import { explainRpc, type Explanation } from "../shared/contracts.ts";
 export function ExplanationCard({ agentId, item: { data }, theme, layout }: PluginTimelineItemProps<Explanation>) {
   const [collapsed, setCollapsed] = useState(false);
   const [showOriginal, setShowOriginal] = useState(false);
-  useEffect(() => { if (data.status === "error") setShowOriginal(true); }, [data.status]);
   const run = useRpc(explainRpc);
   const retry = useMutation({ mutationFn: () => run({ agentId, turnId: data.turnId, force: true }) });
   const copy = useMutation({ mutationFn: () => copyText(data.explanation) });
