@@ -1,7 +1,7 @@
 {
   "id": "paseo-minimax-explain",
   "name": "对于GPT模型的通俗解释",
-  "description": "GPT 完成本轮工作后，由配置的解释模型根据执行记录重新解释，并在同一张卡片中保留 GPT 原文。",
+  "description": "为 Codex、Pi 和 Claude Code 的回复生成中文解释，解释和原文可在会话卡片中展开或收起。",
   "media": [],
   "requirements": {
     "paseo": ">=0.18.2"

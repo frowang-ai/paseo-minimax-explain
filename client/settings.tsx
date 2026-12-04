@@ -20,9 +20,9 @@ function Controls({ settings, theme, host }: { settings: Ready } & PluginSurface
   const style = { color: theme.colors.foreground, lineHeight: 22 };
   return <View style={{ gap: 20 }}>
     <SettingsSection title="对于GPT模型的通俗解释">
-      <Text style={style}>GPT 本轮完成后，将本轮要求、执行记录和最终回复交给你配置的解释模型，生成通俗解释。原回复始终保留。</Text>
+      <Text style={style}>Codex、Pi 或 Claude Code 完成本轮后，将本轮要求、执行记录和最终回复交给你配置的解释模型，生成通俗解释。原回复始终保留。</Text>
       <SettingsCard>
-        <SettingsSwitch label="自动解释 GPT 回复" value={draft.values.enabled} onValueChange={(value) => change("enabled", value)} />
+        <SettingsSwitch label="自动解释会话回复" value={draft.values.enabled} onValueChange={(value) => change("enabled", value)} />
         <SettingsSelect label="连接来源" value={draft.values.source} options={[{ label: "复用本机 Pi 配置", value: "pi" }, { label: "自定义 API", value: "custom" }]} onValueChange={(value) => change("source", value)} />
         {draft.values.source === "pi" ? <SettingsInput label="Pi 服务名称" initialValue={draft.values.piProvider} onChangeText={(value) => change("piProvider", value)} /> : <>
           <SettingsInput label="API 基础地址" hint="填写兼容 OpenAI 的基础地址，例如 https://api.minimax.io/v1" initialValue={draft.values.baseUrl} onChangeText={(value) => change("baseUrl", value)} />

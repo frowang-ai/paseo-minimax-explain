@@ -1,6 +1,6 @@
 import type { PaseoApi } from "@getpaseo/client";
 import type { PluginHookPayload, PluginSettings } from "@getpaseo/plugin/server";
-import { enabledKey, explanationSchema, kind, preferences, type Explanation, type Preferences } from "../shared/contracts.ts";
+import { enabledKey, explanationSchema, kind, preferences, supportsExplanations, type Explanation, type Preferences } from "../shared/contracts.ts";
 import { buildContext, readTurn, shorten, systemPrompt } from "./context.ts";
 import { complete, resolveConnection, type Connection } from "./connection.ts";
 
@@ -48,9 +48,9 @@ export function createExplainer(dependencies: Dependencies) {
     await handle.refresh();
     const agent = handle.current();
     if (!agent || agent.archivedAt) throw new Error("会话不存在或已归档。");
-    if (agent.provider !== "codex") throw new Error("此插件用于解释 Codex / GPT 的回复。");
+    if (!supportsExplanations(agent.provider)) throw new Error("请选择 Codex、Pi 或 Claude Code 会话。");
     if (automatic && (!settings.enabled || agent.metadata?.[enabledKey] === false || agent.background)) return { turnId: input.turnId ?? "", status: "exists" as const };
-    if (agent.activeTurn && (!input.turnId || input.turnId === agent.activeTurn.turnId)) throw new Error("这一轮还在执行，请等 GPT 完成后再生成解释。");
+    if (agent.activeTurn && (!input.turnId || input.turnId === agent.activeTurn.turnId)) throw new Error("这一轮还在执行，请等本轮完成后再生成解释。");
     const turn = await readTurn(handle.timeline, input.turnId);
     const rowId = `explain:${turn.epoch}:${turn.turnId}`;
     const key = `${input.agentId}:${rowId}`;
@@ -97,7 +97,7 @@ export function createExplainer(dependencies: Dependencies) {
         data.explanation = "";
         data.error = error instanceof Error ? error.message : "生成解释失败，请重试。";
         data.completedAt = new Date().toISOString();
-        try { await publish(); } catch { console.error("[minimax-explain] 无法保存解释卡片；GPT 原回复仍可查看。"); }
+        try { await publish(); } catch { console.error("[minimax-explain] 无法保存解释卡片；原回复仍可查看。"); }
       } finally { if (jobs.get(key) === job) jobs.delete(key); }
     })();
     return { turnId: turn.turnId, status: "started" as const };
@@ -106,7 +106,7 @@ export function createExplainer(dependencies: Dependencies) {
   return {
     start,
     async afterTurn(event: PluginHookPayload<"agent.turn.after">, paseo: PaseoApi) {
-      if (disposed || event.agent.provider !== "codex" || event.agent.background || event.agent.metadata[enabledKey] === false || event.outcome.kind !== "completed" || !event.turnId) return;
+      if (disposed || !supportsExplanations(event.agent.provider) || event.agent.background || event.agent.metadata[enabledKey] === false || event.outcome.kind !== "completed" || !event.turnId) return;
       try { await start(paseo, { agentId: event.agent.id, turnId: event.turnId }, true); }
       catch { console.error("[minimax-explain] 未能开始自动解释，可在本轮完成后使用 /explain 重试。"); }
     },

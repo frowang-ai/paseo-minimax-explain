@@ -4,6 +4,10 @@ import { z } from "zod";
 export const kind = "minimax-explanation";
 export const enabledKey = "minimax-explain.enabled";
 
+export function supportsExplanations(provider: string | null) {
+  return provider !== null && ["codex", "pi", "claude", "claude-tokenhub", "claude-magpie"].includes(provider);
+}
+
 export const preferences = defineSettings({
   id: "explanation",
   scope: "host",

@@ -105,7 +105,7 @@ test("失败、取消及其他 provider 不自动生成；会话开关也有效"
   };
   await testbed.explainer.afterTurn({ ...base, outcome: { kind: "failed", error: { message: "error" } } }, testbed.paseo);
   await testbed.explainer.afterTurn({ ...base, outcome: { kind: "canceled", reason: "stop" } }, testbed.paseo);
-  await testbed.explainer.afterTurn({ ...base, agent: { ...base.agent, provider: "claude" } }, testbed.paseo);
+  await testbed.explainer.afterTurn({ ...base, agent: { ...base.agent, provider: "opencode" } }, testbed.paseo);
   await testbed.explainer.afterTurn({ ...base, agent: { ...base.agent, metadata: { "minimax-explain.enabled": false } } }, testbed.paseo);
   assert.equal(calls, 0);
   assert.equal(testbed.rows.length, 0);
@@ -113,6 +113,24 @@ test("失败、取消及其他 provider 不自动生成；会话开关也有效"
   await testbed.explainer.drain();
   assert.equal(calls, 1);
 });
+
+for (const provider of ["pi", "claude", "claude-tokenhub", "claude-magpie"]) {
+  test(`${provider} 正常结束后生成解释，也能手动解释最近一轮`, async () => {
+    const { explainer, paseo, snapshot, rows } = setup();
+    snapshot.provider = provider;
+    await explainer.afterTurn({
+      agent: { ...snapshot, workspaceId: null, parentAgentId: null, cwd: "/tmp", title: null },
+      turnId: "turn-1", outcome: { kind: "completed" },
+    }, paseo);
+    await explainer.drain();
+    assert.equal(rows.at(-1)?.data.status, "ready");
+    const manual = await explainer.start(paseo, { agentId: snapshot.id, force: true });
+    assert.equal(manual.status, "started");
+    await explainer.drain();
+    assert.equal(rows.at(-1)?.data.status, "ready");
+    assert.equal(rows[0].id, rows.at(-1)?.id);
+  });
+}
 
 test("卸载后不再写入已返回的模型结果", async () => {
   let finish!: (text: string) => void;
