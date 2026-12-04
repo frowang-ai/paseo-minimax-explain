@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRpc, useSettings, type PluginSurfaceProps, type SettingsState } from "@getpaseo/plugin/client";
-import { SettingsAction, SettingsCard, SettingsInput, SettingsSection, SettingsSelect, SettingsSwitch } from "@getpaseo/plugin/client/ui";
+import { SettingsAction, SettingsCard, SettingsInput, SettingsSection, SettingsSelect, SettingsSwitch, TextInput } from "@getpaseo/plugin/client/ui";
 import { apiLabels, connectionRpc, preferences, testConnectionRpc, type Preferences } from "../shared/contracts.ts";
 
 type Ready = Extract<SettingsState<typeof preferences.schema>, { status: "ready" }>;
@@ -36,7 +36,21 @@ function Controls({ settings, theme, host }: { settings: Ready } & PluginSurface
         <SettingsInput label="模型 ID" initialValue={draft.values.model} onChangeText={(value) => change("model", value)} />
         {(draft.values.source === "custom" ? draft.values.api === "anthropic-messages" : connection.data?.api === "anthropic-messages") &&
           <SettingsInput label="Anthropic 输出上限（tokens）" hint="Anthropic 接口必填。复用 Pi 时优先使用模型的 maxTokens，未配置时才用此值。" initialValue={String(draft.values.anthropicMaxTokens)} onChangeText={(value) => change("anthropicMaxTokens", Number(value))} />}
-        <SettingsInput label="解释提示词" initialValue={draft.values.stylePrompt} onChangeText={(value) => change("stylePrompt", value)} />
+        <View style={{ padding: 16, gap: 8 }}>
+          <Text style={style}>解释提示词</Text>
+          <TextInput
+            accessibilityLabel="解释提示词"
+            multiline
+            value={draft.values.stylePrompt}
+            onChangeText={(value) => change("stylePrompt", value)}
+            style={{
+              alignSelf: "stretch", height: 160, padding: 12, textAlignVertical: "top",
+              color: theme.colors.foreground, backgroundColor: theme.colors.surface2,
+              borderColor: theme.colors.border, borderWidth: 1, borderRadius: 8,
+              fontSize: 15, lineHeight: 22,
+            }}
+          />
+        </View>
         <SettingsAction label="保存后生效" actionLabel={settings.saving ? "正在保存…" : "保存设置"} disabled={settings.saving} onPress={() => save.mutate()} />
       </SettingsCard>
       {(settings.saveError || save.error) && <Text accessibilityRole="alert" style={style}>{settings.saveError || save.error?.message}</Text>}
