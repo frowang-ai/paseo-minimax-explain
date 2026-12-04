@@ -19,7 +19,7 @@ export default function contribute(server: PluginServerContext) {
   });
   server.handle(testConnectionRpc, async () => {
     const connection = await resolveConnection(await readSettings());
-    const message = await complete(connection, [{ role: "user", content: "这是连通性测试，请只回复：连接成功。" }], shutdown.signal, 256, 20000);
+    const message = await complete(connection, [{ role: "user", content: "这是连通性测试，请只回复：连接成功。" }], shutdown.signal, 20000);
     return { message, model: connection.label };
   });
   const removeHook = server.addHook("agent.turn.after", async (event, { paseo }) => {

@@ -138,8 +138,11 @@ test("超长中文原文不会突破 Paseo 卡片的 64 KiB 限制", () => {
 
 test("真实 HTTP 路径能读回复；HTTP 错误不向 UI 泄露响应内容", async () => {
   let mode = "ok";
-  const server = createServer((request, response) => {
+  const server = createServer(async (request, response) => {
     assert.equal(request.headers.authorization, "Bearer secret-value");
+    let body = "";
+    for await (const chunk of request) body += chunk;
+    assert.equal(Object.hasOwn(JSON.parse(body), "max_tokens"), false);
     response.setHeader("Content-Type", "application/json");
     if (mode === "error") { response.writeHead(401); response.end('{"error":"SECRET_MUST_NOT_LEAK"}'); }
     else response.end(JSON.stringify({ choices: [{ message: { content: "<think>internal</think>连接成功" }, finish_reason: "stop" }] }));
@@ -148,8 +151,8 @@ test("真实 HTTP 路径能读回复；HTTP 错误不向 UI 泄露响应内容",
   try {
     const address = server.address() as { port: number };
     const target = { ...connection, endpoint: `http://127.0.0.1:${address.port}/chat/completions` };
-    assert.equal(await complete(target, [{ role: "user", content: "test" }], new AbortController().signal, 256, 1000), "连接成功");
+    assert.equal(await complete(target, [{ role: "user", content: "test" }], new AbortController().signal, 1000), "连接成功");
     mode = "error";
-    await assert.rejects(complete(target, [], new AbortController().signal, 256, 1000), (error: Error) => /HTTP 401/.test(error.message) && !/SECRET/.test(error.message));
+    await assert.rejects(complete(target, [], new AbortController().signal, 1000), (error: Error) => /HTTP 401/.test(error.message) && !/SECRET/.test(error.message));
   } finally { server.closeAllConnections(); await new Promise<void>((resolve) => server.close(() => resolve())); }
 });

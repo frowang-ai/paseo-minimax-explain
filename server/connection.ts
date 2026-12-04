@@ -45,7 +45,6 @@ export async function complete(
   connection: Connection,
   messages: { role: "system" | "user"; content: string }[],
   signal: AbortSignal,
-  maxTokens = 2400,
   timeoutMs = 120000,
 ): Promise<string> {
   const request = new AbortController();
@@ -59,7 +58,7 @@ export async function complete(
     response = await fetch(connection.endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${connection.apiKey}` },
-      body: JSON.stringify({ model: connection.model, messages, max_tokens: maxTokens, stream: false }),
+      body: JSON.stringify({ model: connection.model, messages, stream: false }),
       signal: request.signal,
       redirect: "error",
     });
